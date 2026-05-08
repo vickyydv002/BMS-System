@@ -21,6 +21,7 @@ export const buildDefaultTelemetry = () => ({
   cycles: 1,
   avgTempC: 20.0,
   minTempC: 19.0,
+  maxTempC: 21.0,
   mosTempC: -28.0,
   chargeIntervalH: 1,
   maxChargeIntervalH: 5,
@@ -109,6 +110,9 @@ export const toTelemetryPatch = parsed => {
   }
   if (typeof parsed.minTempC === 'number') {
     patch.minTempC = parsed.minTempC;
+  }
+  if (typeof parsed.maxTempC === 'number') {
+    patch.maxTempC = parsed.maxTempC;
   }
   if (typeof parsed.mosTempC === 'number') {
     patch.mosTempC = parsed.mosTempC;
@@ -254,6 +258,7 @@ const parseJbdBasicFrame = bytes => {
     ? Number((temperatures.reduce((sum, item) => sum + item, 0) / temperatures.length).toFixed(1))
     : undefined;
   const minTempC = temperatures.length ? Number(Math.min(...temperatures).toFixed(1)) : undefined;
+  const maxTempC = temperatures.length ? Number(Math.max(...temperatures).toFixed(1)) : undefined;
   const mosTempC = temperatures.length ? Number(temperatures[0].toFixed(1)) : undefined;
 
   return {
@@ -265,6 +270,7 @@ const parseJbdBasicFrame = bytes => {
     soc,
     avgTempC,
     minTempC,
+    maxTempC,
     mosTempC,
     chargeSwitchOn: (fet & 0x01) === 0x01,
     dischargeSwitchOn: (fet & 0x02) === 0x02,
