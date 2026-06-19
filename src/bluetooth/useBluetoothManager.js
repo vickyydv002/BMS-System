@@ -19,6 +19,9 @@ export const EMPTY_TELEMETRY = {
   avgTempC: null,
   minTempC: null,
   mosTempC: null,
+  t1TempC: null,
+  t2TempC: null,
+  t3TempC: null,
   chargeIntervalH: null,
   maxChargeIntervalH: null,
   remainingChargeMin: null,
@@ -76,6 +79,8 @@ const isShortUuidMatch = (uuid, shortId) => {
 };
 
 const hasAnyShortUuid = (uuid, shortIds) => shortIds.some(shortId => isShortUuidMatch(uuid, shortId));
+
+const readUInt16BE = (bytes, index) => (bytes[index] << 8) | bytes[index + 1];
 
 const encodeBytesToBase64 = bytes => {
   let output = '';
@@ -304,8 +309,8 @@ const useBluetoothManager = ({bluetoothEnabled, selectedProtocol}) => {
   }, [stopRealtimeUpdates]);
 
   useEffect(() => {
-    const previousHandler = globalThis.onunhandledrejection;
-    globalThis.onunhandledrejection = event => {
+    const previousHandler = global.onunhandledrejection;
+    global.onunhandledrejection = event => {
       if (isBleDestroyedError(event?.reason)) {
         if (typeof event?.preventDefault === 'function') {
           event.preventDefault();
@@ -318,7 +323,7 @@ const useBluetoothManager = ({bluetoothEnabled, selectedProtocol}) => {
       }
     };
     return () => {
-      globalThis.onunhandledrejection = previousHandler;
+      global.onunhandledrejection = previousHandler;
     };
   }, []);
 
@@ -477,6 +482,12 @@ const useBluetoothManager = ({bluetoothEnabled, selectedProtocol}) => {
       );
       const allChars = characteristicGroups.flat();
       const batteryServiceChars = allChars.filter(char => isShortUuidMatch(char.serviceUUID, '180f'));
+      const preferredBatteryChar = batteryServiceChars.find(
+        char => isShortUuidMatch(char.uuid, '2a19') && (char.isNotifiable || char.isIndicatable)
+      );
+      const fallbackBatteryChar =
+        batteryServiceChars.find(char => isShortUuidMatch(char.uuid, '2a19')) ||
+        batteryServiceChars[0];
       const batteryLevelChar = preferredBatteryChar || fallbackBatteryChar;
 
       const tempChar = allChars.find(char => isShortUuidMatch(char.uuid, '2a6e'));
@@ -575,7 +586,13 @@ const useBluetoothManager = ({bluetoothEnabled, selectedProtocol}) => {
       }, 15000);
       return true;
     },
-    [appendFrameLog, applyStandardBatteryLevel, getBleManagerForSession, isBleSessionActive],
+    [
+      appendFrameLog,
+      applyStandardBatteryLevel,
+      applyStandardTemperature,
+      getBleManagerForSession,
+      isBleSessionActive,
+    ],
   );
 
   const startTelemetryStream = useCallback(
@@ -1131,6 +1148,7 @@ const useBluetoothManager = ({bluetoothEnabled, selectedProtocol}) => {
       }
     },
     [
+      appendFrameLog,
       bleReady,
       bluetoothEnabled,
       connectedDeviceId,

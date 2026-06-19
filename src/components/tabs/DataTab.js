@@ -171,9 +171,9 @@ const DataTab = ({
       </View>
 
       <View style={styles.sensorStrip}>
-        <Text style={styles.sensorText}>T1:{formatWithUnit(telemetry.avgTempC, 'C')}</Text>
-        <Text style={styles.sensorText}>T2:{formatWithUnit(telemetry.minTempC, 'C')}</Text>
-        <Text style={styles.sensorText}>T3:{formatWithUnit(telemetry.avgTempC, 'C')}</Text>
+        <Text style={styles.sensorText}>T1:{formatWithUnit(telemetry.t1TempC, '°C')}</Text>
+        <Text style={styles.sensorText}>T2:{formatWithUnit(telemetry.t2TempC, '°C')}</Text>
+        <Text style={styles.sensorText}>T3:{formatWithUnit(telemetry.t3TempC, '°C')}</Text>
       </View>
 
       <View style={styles.metricRow}>

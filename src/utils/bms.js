@@ -1,17 +1,6 @@
 export const TABS = ['Bluetooth', 'Data', 'Voltage', 'About'];
 export const PROTOCOLS = ['Generic BLE', 'JK BMS', 'Daly', 'JBD/LLT', 'Seplos', 'Pace', 'Smart BMS'];
 
-export const MOCK_DEVICES = [
-  {id: '1', name: 'Supreme_BLE', mac: '7F:2F:3C:14:D6:BF', distance: 0.1, rssi: -46},
-  {
-    id: '2',
-    name: 'FMB920_5737569_LE',
-    mac: 'C9:ED:96:AE:CD:45',
-    distance: 1.8,
-    rssi: -58,
-  },
-];
-
 export const buildDefaultTelemetry = () => ({
   capacityAh: 4.0,
   usedAh: 2.0,
@@ -112,6 +101,15 @@ export const toTelemetryPatch = parsed => {
   }
   if (typeof parsed.mosTempC === 'number') {
     patch.mosTempC = parsed.mosTempC;
+  }
+  if (typeof parsed.t1TempC === 'number') {
+    patch.t1TempC = parsed.t1TempC;
+  }
+  if (typeof parsed.t2TempC === 'number') {
+    patch.t2TempC = parsed.t2TempC;
+  }
+  if (typeof parsed.t3TempC === 'number') {
+    patch.t3TempC = parsed.t3TempC;
   }
   if (typeof parsed.chargeSwitchOn === 'boolean') {
     patch.chargeSwitchOn = parsed.chargeSwitchOn;
@@ -255,6 +253,9 @@ const parseJbdBasicFrame = bytes => {
     : undefined;
   const minTempC = temperatures.length ? Number(Math.min(...temperatures).toFixed(1)) : undefined;
   const mosTempC = temperatures.length ? Number(temperatures[0].toFixed(1)) : undefined;
+  const t1TempC = temperatures.length > 0 ? Number(temperatures[0].toFixed(1)) : undefined;
+  const t2TempC = temperatures.length > 1 ? Number(temperatures[1].toFixed(1)) : undefined;
+  const t3TempC = temperatures.length > 2 ? Number(temperatures[2].toFixed(1)) : undefined;
 
   return {
     totalVoltage,
@@ -266,6 +267,9 @@ const parseJbdBasicFrame = bytes => {
     avgTempC,
     minTempC,
     mosTempC,
+    t1TempC,
+    t2TempC,
+    t3TempC,
     chargeSwitchOn: (fet & 0x01) === 0x01,
     dischargeSwitchOn: (fet & 0x02) === 0x02,
   };
@@ -346,8 +350,6 @@ const parseSeplosFrame = frame => {
   if (frame.length < 20 || !frame.startsWith('~') || !frame.endsWith('\r')) {
     return null;
   }
-
-  const clean = frame.slice(1, -5);
   const info = frame.slice(13, -5);
 
   if (info.length < 16) {
